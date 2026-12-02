@@ -23,7 +23,7 @@ export const tabPermissions: Readonly<Record<string, readonly string[]>> = {
 export const permissionDependencies: Readonly<Record<string, readonly string[]>> = {
  'customers.manage':['module.clientes'], 'customers.shipping.manage':['module.clientes'],
  'products.manage':['module.produtos'], 'sales.draft':['module.nova_venda'], 'sales.read':['module.vendas'],
- 'sales.confirm':['sales.draft','sales.read'], 'sales.cancel':['sales.read'], 'sales.maintain':['sales.read'],
+ 'sales.confirm':['sales.draft','sales.read'], 'sales.backdate':['sales.confirm'], 'sales.cancel':['sales.read'], 'sales.maintain':['sales.read'],
  'sales.discount':['sales.draft'], 'sales.shipping.override':['sales.draft'],
  'stock.read':['module.estoque'], 'stock.manage':['stock.read'], 'stock.cost':['module.custo_estoque'],
  'finance.read':['module.contas_receber'], 'finance.manage':['finance.read'],

@@ -4,7 +4,7 @@ import type {SaleDetails} from '../types/pendingSales';
 import type {ReceiptDocumentData} from '../types/receipt';
 export interface RealPaymentInput{method_code:string;amount:number;status:'pending'|'scheduled'|'paid';channel:'erp';scheduled_for?:string;reference?:string;}
 export const realSales={
- async finalize(userId:string,saleId:string,payments:RealPaymentInput[],key:string){await coreService.rpc(userId,'pamda_finalize_sale',{p_sale_id:saleId,p_payments:payments,p_request_key:key},true);},
+ async finalize(userId:string,saleId:string,payments:RealPaymentInput[],key:string,closingDate?:string){await coreService.rpc(userId,closingDate?'pamda_finalize_sale_dated':'pamda_finalize_sale',{p_sale_id:saleId,p_payments:payments,p_request_key:key,...(closingDate?{p_closing_date:closingDate}:{})},true);},
  async receipt(userId:string,details:SaleDetails):Promise<ReceiptDocumentData>{
   const record=await coreService.rpc(userId,'pamda_real_sale_document',{p_sale_id:details.sale.id}) as any;
   const s=details.sale,c=s.customer_snapshot,b=s.branch_snapshot;
