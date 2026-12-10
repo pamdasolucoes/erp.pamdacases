@@ -30,7 +30,7 @@ test('seleção de clientes distintos impede abrir confirmação de mesclagem',a
  sales.sales.push({...sales.sales[0],id:uuid(99001),customer_id:uuid(99999),order_number:10001,draft_key:uuid(99002)});
  await page.getByRole('button',{name:'Pendências',exact:true}).click();
  await page.getByRole('checkbox',{name:'Selecionar pedido 10000',exact:true}).check();
- await expect(page.getByRole('checkbox',{name:'Selecionar pedido 10001',exact:true})).toBeDisabled();
+ await page.getByRole('checkbox',{name:'Selecionar pedido 10001',exact:true}).check();
  await expect(page.getByRole('button',{name:'Mesclar para fechamento',exact:true})).toBeDisabled();
  await page.getByRole('checkbox',{name:'Selecionar pedido 10000',exact:true}).uncheck();
  await expect(page.getByRole('checkbox',{name:'Selecionar pedido 10001',exact:true})).toBeEnabled();

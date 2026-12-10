@@ -249,6 +249,7 @@ export function App() {
 
           {currentTab === 'vendas' && (
             <SalesListView
+              key={salesRefreshVersion}
               refreshToken={salesRefreshVersion}
               customerContext={historyCustomer}
               onBackToCustomer={() => setCurrentTab('clientes')}

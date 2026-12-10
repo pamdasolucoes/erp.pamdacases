@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+import {setup,selectCatalogProduct} from './support/mockErp';
+import {kitId} from '../fixtures/officialProducts';
+import {uuid} from '../fixtures/customerRows';
+test('seleção geral acompanha filtro e sair ou reabrir pendências limpa seleção e pesquisa',async({page})=>{
+ const {sales}=await setup(page);
+ await page.getByRole('button',{name:'+ NOVA VENDA',exact:true}).click();await selectCatalogProduct(page,kitId(1));await expect(page.getByTestId('sale-save-state')).toHaveText('Salvo · Pendente');
+ const first=sales.sales[0];
+ sales.sales.push({...first,id:uuid(89001),order_number:10001,draft_key:uuid(89101)});
+ sales.sales.push({...first,id:uuid(89002),order_number:10002,draft_key:uuid(89102),customer_id:uuid(2),customer_snapshot:{name:'Outra Loja',code:'000002'}});
+ await page.getByRole('navigation').getByRole('button',{name:'Pendências',exact:true}).click();
+ const search=page.getByLabel('Pesquisar pendências',{exact:true});const all=page.getByRole('checkbox',{name:'Selecionar todos os pedidos exibidos',exact:true});
+ await expect(page.getByRole('columnheader',{name:'Atualização',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('columnheader',{name:'Início',exact:true})).toBeVisible();await expect(page.getByRole('columnheader',{name:'Vendedor',exact:true})).toBeVisible();
+ await search.fill(String(first.customer_snapshot.code));await all.check();
+ await expect(page.getByRole('checkbox',{name:'Selecionar pedido 10000',exact:true})).toBeChecked();await expect(page.getByRole('checkbox',{name:'Selecionar pedido 10001',exact:true})).toBeChecked();
+ await expect(page.getByRole('button',{name:'Mesclar para fechamento',exact:true})).toBeEnabled();
+ await all.uncheck();await expect(page.getByText('0 pedido(s) selecionado(s)',{exact:true})).toBeVisible();
+ await all.check();await search.fill('');await expect(all).toHaveJSProperty('indeterminate',true);
+ await all.check();await expect(page.getByRole('checkbox',{name:'Selecionar pedido 10002',exact:true})).toBeChecked();await expect(page.getByRole('button',{name:'Mesclar para fechamento',exact:true})).toBeDisabled();
+ await all.uncheck();await expect(page.getByText('0 pedido(s) selecionado(s)',{exact:true})).toBeVisible();
+ await search.fill(String(first.customer_snapshot.code));await all.check();
+ await page.getByRole('navigation').getByRole('button',{name:'Dashboard',exact:true}).click();await page.getByRole('navigation').getByRole('button',{name:'Pendências',exact:true}).click();
+ await expect(search).toHaveValue('');await expect(all).not.toBeChecked();await expect(page.getByText('0 pedido(s) selecionado(s)',{exact:true})).toBeVisible();
+ await search.fill('Outra Loja');await all.check();await page.getByRole('navigation').getByRole('button',{name:'Pendências',exact:true}).click();
+ await expect(search).toHaveValue('');await expect(all).not.toBeChecked();await expect(page.getByText('0 pedido(s) selecionado(s)',{exact:true})).toBeVisible();
+ await search.fill('Sem resultados');await expect(all).toBeDisabled();
+});
