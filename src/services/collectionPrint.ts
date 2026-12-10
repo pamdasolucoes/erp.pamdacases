@@ -22,29 +22,30 @@ export type CollectionPrintData=ReturnType<typeof collectionPrintData>;
 /** Render only customer-facing fields; costs and internal notes never enter the image. */
 export async function collectionPrintImage(data:CollectionPrintData):Promise<Blob>{
  const canvas=document.createElement('canvas');const context=canvas.getContext('2d');if(!context)throw new Error('Este navegador não conseguiu gerar a imagem.');
- type Command={kind:'box';x:number;y:number;w:number;h:number;fill:string;radius:number}|{kind:'text';x:number;y:number;text:string;font:string;color:string;align:CanvasTextAlign};
+ const logo=new Image();logo.src=new URL('../../logo pamda.png',import.meta.url).href;await logo.decode();
+ type Command={kind:'box';x:number;y:number;w:number;h:number;fill:string;radius:number}|{kind:'text';x:number;y:number;text:string;font:string;color:string;align:CanvasTextAlign}|{kind:'logo';x:number;y:number;w:number;h:number};
  const commands:Command[]=[];const forest='#243c2e',ink='#24372c',muted='#536359';let y=20;
  const box=(x:number,top:number,w:number,h:number,fill:string,radius=12)=>{const command:Command={kind:'box',x,y:top,w,h,fill,radius};commands.push(command);return command;};
  const text=(value:string,x:number,top:number,size=13,bold=false,color=ink,align:CanvasTextAlign='left')=>commands.push({kind:'text',x,y:top,text:value,font:`${bold?'700':'400'} ${size}px Arial`,color,align});
- function wrapped(value:string,x:number,top:number,width:number,size=13,bold=false,color=ink){
+ function wrapped(value:string,x:number,top:number,width:number,size=13,bold=false,color=ink,align:CanvasTextAlign='left'){
   context!.font=`${bold?'700':'400'} ${size}px Arial`;let line='';let cursor=top;
   for(const word of value.replace(/\s+/g,' ').trim().split(' ')){
    const candidate=line?line+' '+word:word;
-   if(line&&context!.measureText(candidate).width>width){text(line,x,cursor,size,bold,color);cursor+=size+5;line='';}
+   if(line&&context!.measureText(candidate).width>width){text(line,x,cursor,size,bold,color,align);cursor+=size+5;line='';}
    let remainder=word;
    if(!line&&context!.measureText(remainder).width>width){
-    let part='';for(const character of remainder){if(context!.measureText(part+character).width>width&&part){text(part,x,cursor,size,bold,color);cursor+=size+5;part='';}part+=character;}line=part;
+    let part='';for(const character of remainder){if(context!.measureText(part+character).width>width&&part){text(part,x,cursor,size,bold,color,align);cursor+=size+5;part='';}part+=character;}line=part;
    }else line=line?line+' '+remainder:remainder;
   }
-  if(line)text(line,x,cursor,size,bold,color);return cursor+size+5;
+  if(line)text(line,x,cursor,size,bold,color,align);return cursor+size+5;
  }
- const header=box(20,y,440,0,forest);text('PAMDA CASES',36,y+29,20,true,'#fff');text('RESUMO PARA COBRANÇA',36,y+51,11,true,'#d1e2d1');
- y=wrapped(data.customer,36,y+80,408,18,true,'#fff');text(`Código do cliente: ${data.code||'Não informado'}`,36,y+6,12,false,'#eef5ed');y+=34;header.h=y-header.y;
+ const header=box(20,y,440,0,forest);const logoWidth=190,logoHeight=logoWidth*logo.naturalHeight/logo.naturalWidth;
+ commands.push({kind:'logo',x:(480-logoWidth)/2,y:y+16,w:logoWidth,h:logoHeight});
+ y=wrapped(data.customer,240,y+16+logoHeight+28,408,18,true,'#fff','center');y+=12;header.h=y-header.y;
  const day=(value:string)=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
  for(const order of data.orders){
   y+=12;const card=box(20,y,440,0,'#fff');text(`Pedido ${order.number}`,36,y+25,16,true);text(day(order.date),444,y+25,11,false,muted,'right');y+=43;
-  if(order.seller)y=wrapped(`Atendimento: ${order.seller}`,36,y,408,11,false,muted);
-  if(order.branch)y=wrapped(`Unidade: ${order.branch}`,36,y,408,11,false,muted);
+  y=wrapped(`Atendimento: Pam${order.seller?' / '+order.seller:''}`,36,y,408,11,false,muted);
   y+=4;
   for(const item of order.items){
    box(36,y-3,408,1,'#e5ece2',0);y+=13;
@@ -63,6 +64,7 @@ export async function collectionPrintImage(data:CollectionPrintData):Promise<Blo
  canvas.width=960;canvas.height=Math.ceil(y*2);context.scale(2,2);context.fillStyle='#f4f7f1';context.fillRect(0,0,480,y);
  for(const command of commands){
   if(command.kind==='box'){context.fillStyle=command.fill;context.beginPath();context.roundRect(command.x,command.y,command.w,command.h,command.radius);context.fill();}
+  else if(command.kind==='logo')context.drawImage(logo,command.x,command.y,command.w,command.h);
   else{context.font=command.font;context.fillStyle=command.color;context.textAlign=command.align;context.fillText(command.text,command.x,command.y);}
  }
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Não foi possível gerar o PNG.')),'image/png'));
